@@ -160,8 +160,7 @@
   (into [] (mapcat rec-wave-progression) (concat blocks accents)))
 
 (def config
-  {:renderer :java2d
-   :filename "6b-calming-down-bw"
+  {:filename "6b-calming-down-bw"
    :canvas {:canvas-width (:canvas-width artwork)
             :canvas-height (:canvas-height artwork)}
    :layers strokes})

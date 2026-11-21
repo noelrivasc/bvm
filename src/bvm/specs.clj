@@ -56,7 +56,9 @@
 (s/def ::style-config
   (s/keys :req-un [::style-defaults]))
 
-(s/def ::renderer #{:pdf :java2d})
+; Colour space the sketch's RGB values are expressed in. It's used to tag
+; the canvas and embed an ICC profile in the PNG. Defaults to :srgb.
+(s/def ::color-space #{:srgb :adobe-rgb :display-p3})
 
 (s/def ::canvas-width int?)
 (s/def ::canvas-height int?)
@@ -79,15 +81,15 @@
 (s/def ::background-color ::rgb-color)
 
 (s/def ::sketch-config
-  (s/keys :req-un [::renderer ::canvas ::filename ::num-steps ::layout-fn ::style-fn ::draw-fn]
-          :opt-un [::style-config ::layout-options ::style-options ::drawing-options ::background-color]))
+  (s/keys :req-un [::canvas ::filename ::num-steps ::layout-fn ::style-fn ::draw-fn]
+          :opt-un [::style-config ::layout-options ::style-options ::drawing-options ::background-color ::color-space]))
 
 ; **************************************
 ; LAYER CONFIGURATION (for multi-layer sketches)
 ; **************************************
-; A layer config is like a sketch config but without renderer/canvas/filename
+; A layer config is like a sketch config but without canvas/filename
 ; since those are shared across all layers
-(s/def ::blend-mode #{:blend :add :subtract :darkest :lightest :difference :exclusion :multiply :screen :replace})
+(s/def ::blend-mode #{:blend :add :darkest :lightest :difference :exclusion :multiply :screen :replace})
 
 (s/def ::layer-config
   (s/keys :req-un [::num-steps ::layout-fn ::style-fn ::draw-fn]
@@ -96,8 +98,8 @@
 (s/def ::layers (s/coll-of ::layer-config :min-count 1))
 
 (s/def ::multi-sketch-config
-  (s/keys :req-un [::renderer ::canvas ::filename ::layers]
-          :opt-un [::background-color]))
+  (s/keys :req-un [::canvas ::filename ::layers]
+          :opt-un [::background-color ::color-space]))
 
 ; **************************************
 ; FUNCTION SPECS
@@ -116,9 +118,11 @@
            :ret ::style-map))
 
 ; Drawing function
-; Takes drawing-geometry, style-map, and an optional options map
+; Takes a render context (see bvm.render), drawing-geometry, style-map, and
+; an options map
+(s/def ::render-ctx map?)
 (s/def ::draw-fn-spec
-  (s/fspec :args (s/cat :drawing-geometry ::drawing-geometry :style-map ::style-map :options (s/? ::drawing-options))
+  (s/fspec :args (s/cat :ctx ::render-ctx :drawing-geometry ::drawing-geometry :style-map ::style-map :options (s/? ::drawing-options))
            :ret nil?))
 
 

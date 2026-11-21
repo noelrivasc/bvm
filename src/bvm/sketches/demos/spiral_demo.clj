@@ -6,8 +6,7 @@
    [bvm.drawing.circle :refer [circle]]))
 
 (def config
-  {:renderer :pdf
-   :filename "spiral-demo"
+  {:filename "spiral-demo"
    :canvas {:canvas-width 600
             :canvas-height 600}
    :num-steps 50

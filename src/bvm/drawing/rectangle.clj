@@ -1,6 +1,7 @@
 (ns bvm.drawing.rectangle
-  (:require [quil.core :as q])
-  (:import [java.util Random]))
+  (:require [bvm.render :as render])
+  (:import [java.util Random]
+           [io.github.humbleui.skija Canvas PathBuilder]))
 
 (defn- rotate-point
   "Rotate a point (x, y) around origin by angle (in radians)."
@@ -21,7 +22,7 @@
                        Total multiplier is (1 + random * size-variance).
                        Default: 0.0 (exact size from transform)
     :seed            - Random seed for reproducibility. Default: 42"
-  [drawing-geometry style-map options]
+  [ctx drawing-geometry style-map options]
   (let [;; Extract geometry
         cx (:drawing-x drawing-geometry)
         cy (:drawing-y drawing-geometry)
@@ -58,16 +59,19 @@
                               (let [[rx ry] (rotate-point x y rotation)]
                                 [(+ cx rx) (+ cy ry)]))
                             corners)]
-    ;; Set up stroke and fill
-    (q/stroke-weight (:stroke-width style-map))
-    (apply q/stroke (conj (:stroke-color style-map) (:stroke-opacity style-map)))
-    (apply q/fill (conj (:fill-color style-map) (:fill-opacity style-map)))
-    ;; Draw polygon
-    (q/begin-shape)
-    ; Notes for a future curve implementation:
-    ; the order shoudl be 4 (control point), 1, 2, 3, 4
-    ; (curve vertices), 1, 4 (control points)
-    ; use the curve-vertex function instead of vertex
-    (doseq [[x y] final-corners]
-      (q/vertex x y))
-    (q/end-shape :close)))
+    ;; Draw a closed polygon: fill first, then stroke on top (same order as
+    ;; Processing). For a future curve implementation, use .cubicTo / .quadTo
+    ;; on the builder instead of .lineTo.
+    (let [^Canvas canvas (:canvas ctx)
+          [[x0 y0] & more] final-corners
+          builder (PathBuilder.)]
+      (.moveTo builder (float x0) (float y0))
+      (doseq [[x y] more]
+        (.lineTo builder (float x) (float y)))
+      (.closePath builder)
+      (with-open [path (.build builder)]
+        (when-let [paint (render/fill-paint ctx style-map)]
+          (.drawPath canvas path paint))
+        (when-let [paint (render/stroke-paint ctx style-map)]
+          (.drawPath canvas path paint)))
+      (.close builder))))

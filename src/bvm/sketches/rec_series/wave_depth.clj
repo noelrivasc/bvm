@@ -110,8 +110,7 @@
         (range num-bands)))
 
 (def config
-  {:renderer :java2d
-   :filename "wave-depth"
+  {:filename "wave-depth"
    :background-color (:background-color current-artwork)
    :canvas {:canvas-width (:canvas-width current-artwork)
             :canvas-height (:canvas-height current-artwork)}

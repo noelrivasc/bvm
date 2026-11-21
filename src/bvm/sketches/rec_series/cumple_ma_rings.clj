@@ -90,8 +90,7 @@
    :seed-step-drawing 23})
 
 (def config
-  {:renderer :java2d
-   :filename "cumple-ma-rings"
+  {:filename "cumple-ma-rings"
    :canvas {:canvas-width (:canvas-width artwork)
             :canvas-height (:canvas-height artwork)}
    :layers (rec-ring-progression field-config)})

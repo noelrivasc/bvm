@@ -118,8 +118,7 @@
         randomized (random-ring base-ring seed)
         colorized (colorize randomized palette)
         ring (rec-ring-progression colorized)]
-    {:renderer :java2d
-     :filename (str "ring-portal--s" seed "--" (name palette-id) "--" px-width "x" px-height)
+    {:filename (str "ring-portal--s" seed "--" (name palette-id) "--" px-width "x" px-height)
      :background-color (color/lch->rgb-bytes (:bg palette) :srgb)
      :canvas {:canvas-width px-width
               :canvas-height px-height}

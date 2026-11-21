@@ -84,8 +84,7 @@
                      :seed 303}})
 
 (def config
-  {:renderer :java2d
-   :filename "ring-demo"
+  {:filename "ring-demo"
    :canvas {:canvas-width 6000
             :canvas-height 6000}
    :layers [outer-ring middle-arc inner-arc]})

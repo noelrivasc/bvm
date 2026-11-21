@@ -390,8 +390,7 @@
    :draw-fn circle})
 
 (def config
-  {:renderer :pdf
-   :filename "abstract-layers"
+  {:filename "abstract-layers"
    :canvas {:canvas-width 1200
             :canvas-height 800}
    :layers [layer-1

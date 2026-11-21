@@ -232,8 +232,7 @@
   (into [] (mapcat rec-wave-progression) (concat blocks accents)))
 
 (def config
-  {:renderer :java2d
-   :filename "wave-depth--6b-rwp"
+  {:filename "wave-depth--6b-rwp"
    :background-color (:background-rgb artwork)
    :canvas {:canvas-width (:canvas-width artwork)
             :canvas-height (:canvas-height artwork)}

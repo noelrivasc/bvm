@@ -6,8 +6,7 @@
    [bvm.drawing.circle :refer [circle]]))
 
 (def config
-  {:renderer :pdf
-   :filename "linear-fade-demo"
+  {:filename "linear-fade-demo"
    :canvas {:canvas-width 600
             :canvas-height 600}
    :num-steps 40

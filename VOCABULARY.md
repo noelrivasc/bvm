@@ -4,6 +4,12 @@ A glossary of available layouts, styles, and drawing functions.
 
 ---
 
+## Blend modes
+
+Set per layer with `:blend-mode`: `:blend` (default), `:add`, `:multiply`, `:screen`, `:difference`, `:exclusion`, `:darkest`, `:lightest`, `:replace`.
+
+---
+
 ## Layouts
 
 ### simple-grid
@@ -97,6 +103,8 @@ Interpolates all style properties from initial to final values.
 ---
 
 ## Drawing Functions
+
+Drawing functions take `[ctx drawing-geometry style-map options]`, where `ctx` is the render context from `bvm.render`.
 
 ### circle
 

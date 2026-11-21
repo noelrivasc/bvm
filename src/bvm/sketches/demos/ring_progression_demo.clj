@@ -88,8 +88,7 @@
    :seed-step-drawing 23})
 
 (def config
-  {:renderer :java2d
-   :filename "ring-progression-demo"
+  {:filename "ring-progression-demo"
    :background-color (:background-rgb artwork)
    :canvas {:canvas-width (:canvas-width artwork)
             :canvas-height (:canvas-height artwork)}

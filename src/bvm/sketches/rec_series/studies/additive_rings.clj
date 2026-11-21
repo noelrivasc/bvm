@@ -142,8 +142,7 @@
   (into [] (mapcat rec-ring-progression) (grid-rings 0.15 12 6 0.0585 0.117 7 base-ring)))
 
 (def config
-  {:renderer :java2d
-   :filename "additive-rings"
+  {:filename "additive-rings"
    :background-color (:background-rgb artwork)
    :canvas {:canvas-width (:canvas-width artwork)
             :canvas-height (:canvas-height artwork)}

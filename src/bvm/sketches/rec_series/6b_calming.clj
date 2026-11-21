@@ -251,8 +251,7 @@
   (into [] (mapcat rec-wave-progression) (concat gold-line blocks accents)))
 
 (def config
-  {:renderer :java2d
-   :filename "6b-calming"
+  {:filename "6b-calming"
    :background-color (:background-rgb artwork)
    :canvas {:canvas-width (:canvas-width artwork)
             :canvas-height (:canvas-height artwork)}

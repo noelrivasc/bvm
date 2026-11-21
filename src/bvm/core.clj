@@ -1,7 +1,7 @@
 (ns bvm.core
   (:require [clojure.spec.alpha :as s]
-            [quil.core :as q]
-            [bvm.specs]))
+            [bvm.specs]
+            [bvm.render :as render]))
 
 (defn- do-projection
   "Projects a transform map onto the canvas and returns a
@@ -47,78 +47,50 @@
   [conf]
   (generate-instructions-for-layer conf (:canvas conf)))
 
-(defn vera
-  "Main entrypoint of the program. Takes a full configuration map and
-  orchestrates the generation of instructions, and the drawing."
-  [conf]
-  {:pre (s/valid? :bvm.specs/sketch-config conf)}
-
-  (let [instructions (generate-instructions conf)
-        draw-fn (:draw-fn conf)
-        renderer (:renderer conf)
-        width (get-in conf [:canvas :canvas-width])
-        height (get-in conf [:canvas :canvas-height])
-        [bg-r bg-g bg-b] (get conf :background-color [255 255 255])
-        ext (case renderer :pdf ".pdf" :java2d ".png")
-        filename (str "out/" (:filename conf) ext)]
-    (prn (str "Width: " width " height: " height " filename: " filename))
-    (q/sketch
-     :size [width height]
-     :draw (fn []
-             (try
-               (case renderer
-                 :pdf (q/do-record (q/create-graphics width height :pdf filename)
-                                   (q/background bg-r bg-g bg-b)
-                                   (run! #(apply draw-fn %) instructions)
-                                   (q/exit))
-                 :java2d (do
-                           (q/background bg-r bg-g bg-b)
-                           (run! #(apply draw-fn %) instructions)
-                           (q/save filename)
-                           (q/exit)))
-               (catch Exception e (println "Something went wrong:" (.getMessage e))))))))
-
-(defn- draw-layer
+(defn- draw-layer!
   "Generates instructions for a layer and draws them using the layer's draw-fn."
-  [layer-conf canvas]
+  [base-ctx layer-conf canvas]
   (let [instructions (generate-instructions-for-layer layer-conf canvas)
         draw-fn (:draw-fn layer-conf)
-        mode (:blend-mode layer-conf :blend)]
-    (q/blend-mode mode)
-    (run! #(apply draw-fn %) instructions)))
+        ctx (render/layer-ctx base-ctx (:blend-mode layer-conf :blend))]
+    (run! (fn [[geometry style options]] (draw-fn ctx geometry style options))
+          instructions)))
 
 (defn vera-multi
-  "Renders multiple layers to a single output. Takes a multi-sketch config
-  with shared canvas/renderer settings and a vector of layer configs.
-  Layers are drawn in order (later layers render on top)."
+  "Renders multiple layers to a single PNG. Takes a multi-sketch config with
+  shared canvas settings and a vector of layer configs. Layers are drawn in
+  order (later layers render on top)."
   [conf]
   {:pre (s/valid? :bvm.specs/multi-sketch-config conf)}
 
   (let [canvas (:canvas conf)
         layers (:layers conf)
-        renderer (:renderer conf)
         width (:canvas-width canvas)
         height (:canvas-height canvas)
-        [bg-r bg-g bg-b] (get conf :background-color [255 255 255])
-        ext (case renderer :pdf ".pdf" :java2d ".png")
-        filename (str "out/" (:filename conf) ext)]
-    (prn (str "Width: " width " height: " height " filename: " filename))
+        color-space (:color-space conf :srgb)
+        filename (str "out/" (:filename conf) ".png")
+        start (System/nanoTime)]
+    (prn (str "Width: " width " height: " height " filename: " filename
+              " color space: " (name color-space)))
     (prn (str "Rendering " (count layers) " layers"))
-    (q/sketch
-     :size [width height]
-     :draw (fn []
-             (try
-               (case renderer
-                 :pdf (q/do-record (q/create-graphics width height :pdf filename)
-                                   (q/background bg-r bg-g bg-b)
-                                   (doseq [layer layers]
-                                     (draw-layer layer canvas))
-                                   (q/exit))
-                 :java2d (do
-                           (q/background bg-r bg-g bg-b)
-                           (doseq [layer layers]
-                             (draw-layer layer canvas))
-                           (q/save filename)
-                           (q/exit)))
-               (catch Exception e (println "Something went wrong:" (.getMessage e))))))))
+    (render/render-png!
+     {:width width
+      :height height
+      :background-color (:background-color conf [255 255 255])
+      :color-space color-space
+      :filename filename}
+     (fn [ctx]
+       (doseq [layer layers]
+         (draw-layer! ctx layer canvas))))
+    (prn (format "Done in %.1f s" (/ (- (System/nanoTime) start) 1e9)))))
 
+(defn vera
+  "Renders a single-layer sketch config. A thin wrapper over vera-multi."
+  [conf]
+  {:pre (s/valid? :bvm.specs/sketch-config conf)}
+
+  (vera-multi
+   (assoc (select-keys conf [:canvas :filename :background-color :color-space])
+          :layers [(select-keys conf [:num-steps :layout-fn :style-fn :draw-fn
+                                      :style-config :layout-options
+                                      :style-options :drawing-options])])))

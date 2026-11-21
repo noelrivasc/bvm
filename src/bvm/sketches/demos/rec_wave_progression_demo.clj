@@ -89,8 +89,7 @@
    :seed-step-drawing 23})
 
 (def config
-  {:renderer :java2d
-   :filename "rec-wave-progression-demo"
+  {:filename "rec-wave-progression-demo"
    :background-color [245 240 232]
    :canvas {:canvas-width 1200
             :canvas-height 1600}

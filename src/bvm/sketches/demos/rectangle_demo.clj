@@ -6,8 +6,7 @@
    [bvm.drawing.rectangle :refer [rectangle]]))
 
 (def config
-  {:renderer :pdf
-   :filename "rectangle-demo"
+  {:filename "rectangle-demo"
    :canvas {:canvas-width 600
             :canvas-height 600}
    :num-steps 45

@@ -1,6 +1,6 @@
 # Bonjour Vera Molnár !
 
-A functional tool for generative art, built in Clojure and Quil. Sketches are defined as pure data — spec-validated maps describing *where* things go (layout), *how* they look (style), and *what* to draw. These primitives compose into layered visual structures (Particles, Strokes, and Fields) and combine through ordinary Clojure functions, threading, and higher-order transformations. Imperative rendering happens only at the final stage, as a projection of the resolved data onto the canvas.
+A functional tool for generative art, built in Clojure and rendered with Skia (through the Skija bindings). Sketches are defined as pure data — spec-validated maps describing *where* things go (layout), *how* they look (style), and *what* to draw. These primitives compose into layered visual structures (Particles, Strokes, and Fields) and combine through ordinary Clojure functions, threading, and higher-order transformations. Imperative rendering happens only at the final stage, as a projection of the resolved data onto the canvas.
 
 Inspired by the algorithmic art of Vera Molnár.
 
@@ -48,7 +48,9 @@ Takes a transform map and a style config, and produces a Style Map.
 
 ### Drawing function
 
-Actually draws objects on the canvas. Takes a geometry map (which is the result of projecting the Transform Map to the canvas) and a style map.
+Actually draws objects on the canvas. Takes a render context, a geometry map (which is the result of projecting the Transform Map to the canvas), a style map and an options map.
+
+The render context (see `bvm.render`) holds the Skia canvas and two paints, one for fill and one for stroke, already set up with the layer's blend mode. `render/fill-paint` and `render/stroke-paint` set a paint's colour from the style map, and return nil when there's nothing to draw.
 
 See specs.clj
 
@@ -84,7 +86,15 @@ Vim-fireplace allows you to run expressions from within Vim.
 
 ## Intended output
 
-The current intended output is PNG or PDF. The code can be modified to run in the browser but it's not currently set up that way.
+Sketches render to PNG files in `out/`. Rendering happens off-screen, so no window opens.
+
+The PNG gets an embedded colour profile. Set `:color-space` in the sketch config to choose it:
+
+- `:srgb` (default)
+- `:adobe-rgb`
+- `:display-p3`
+
+Colour values are stored as-is and only tagged with the profile, so use the same space you pass to `bvm.utils.color` (for example, `(color/lch->rgb-bytes lch :adobe-rgb)` with `:color-space :adobe-rgb`).
 
 ## Running a sketch
 
