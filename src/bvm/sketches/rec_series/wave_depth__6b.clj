@@ -2,7 +2,7 @@
   (:require
    [bvm.core :as bvm]
    [bvm.utils.color :as color]
-   [bvm.sketches.wave-depth :refer [make-band]]))
+   [bvm.sketches.rec-series.wave-depth :refer [make-band]]))
 
 (def palette
   {:gold [70 88.93 88.41]
@@ -137,8 +137,7 @@
         (concat blocks accents)))
 
 (def config
-  {:renderer :java2d
-   :filename "wave-depth--6b"
+  {:filename "wave-depth--6b"
    :background-color (:background-rgb artwork)
    :canvas {:canvas-width (:canvas-width artwork)
             :canvas-height (:canvas-height artwork)}
