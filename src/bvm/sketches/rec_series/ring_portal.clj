@@ -1,12 +1,11 @@
 (ns bvm.sketches.rec-series.ring-portal
   (:require
-   [clojure.tools.cli :refer [parse-opts]]
-   [clojure.string :as string]
    [bvm.core :as bvm]
    [bvm.utils.color :as color]
-   [bvm.fields.rec-ring-progression :refer [rec-ring-progression]])
+   [bvm.fields.rec-ring-progression :refer [rec-ring-progression]]
+   [clojure.java.io :as io])
   (:import
-   [java.util Random]))
+   [java.util SplittableRandom]))
 
 (def palettes
   {:chromo
@@ -23,10 +22,10 @@
    :align-to-path true
 
    ;; Inner -> outer ring
-   :ellipse-width-initial 0.08
-   :ellipse-width-final 0.43
-   :ellipse-height-initial 0.08
-   :ellipse-height-final 0.43
+   ;; :ellipse-width-initial 0.08
+   ;; :ellipse-width-final 0.43
+   ;; :ellipse-height-initial 0.08
+   ;; :ellipse-height-final 0.43
 
    ;; Full ring, slight rotational drift across field
    :start-initial 0.0
@@ -44,7 +43,7 @@
 
    ;; Layout jitter grows outward
    :layout-variance-initial 0.0
-   :layout-variance-final 0.12
+   :layout-variance-final 0.22
 
    :vertex-variance-initial 0.0
    :vertex-variance-final 0.25
@@ -93,60 +92,60 @@
 (defn random-ring
   ([base seed] (random-ring base seed 0.9 0.9))
   ([base seed w-scale h-scale]
-   (let [rng (Random. seed)
-         wi (* w-scale (.nextDouble rng))
-         hi (* h-scale (.nextDouble rng))
-         wf (* w-scale (.nextDouble rng))
-         hf (* h-scale (.nextDouble rng))]
+   (let [rng (SplittableRandom. seed)
+         get-scaled-dimension (fn [] (* w-scale (.nextDouble rng)))
+         min-size 0.01
+         size-variation 0.25
+         get-random-object-size (fn [] (+ min-size
+                                          (* size-variation (.nextDouble rng))))]
 
      (assoc base
-            :ellipse-width-initial wi
-            :ellipse-height-initial hi
-            :ellipse-width-final wf
-            :ellipse-height-final hf))))
+            :ellipse-width-initial (get-scaled-dimension)
+            :ellipse-height-initial (get-scaled-dimension)
+            :ellipse-width-final (get-scaled-dimension)
+            :ellipse-height-final (get-scaled-dimension)
 
-(defn do-config [cli-opts] ;; cli-opts: the full map produced by parse-opts
-  (let [options (:options cli-opts)
-        seed (:seed options)
-        px-width (:width options)
-        px-height (:height options)
-        palette-id (:palette options)
-        palette (palette-id palettes)
-        _ (prn palette-id)
-        _ (prn palettes)
-        _ (prn palette)
-        randomized (random-ring base-ring seed)
-        colorized (colorize randomized palette)
-        ring (rec-ring-progression colorized)]
-    {:filename (str "ring-portal--s" seed "--" (name palette-id) "--" px-width "x" px-height)
-     :background-color (color/lch->rgb-bytes (:bg palette) :srgb)
-     :canvas {:canvas-width px-width
-              :canvas-height px-height}
-     :layers ring}))
+            :obj-width-initial (get-random-object-size)
+            :obj-height-initial (get-random-object-size)
+            :obj-width-final (get-random-object-size)
+            :obj-height-final (get-random-object-size)
 
-(def cli-options
-  [["-s" "--seed SEED" "Seed Number"
-    :default 1
-    :parse-fn #(Integer/parseInt %)]
-   ["-w" "--width WIDTH" "Width in pixels"
-    :default 1200
-    :parse-fn #(Integer/parseInt %)]
+            :seed-base-layout 100
+            :seed-step-layout 17
+            :seed-base-drawing 500
+            :seed-step-drawing 23))))
 
-   ["-h" "--height HEIGHT" "Height in pixels"
-    :default 1200
-    :parse-fn #(Integer/parseInt %)]
-   ["-p" "--palette PALETTE" "Palette name"
-    :default :chromo
-    :parse-fn #(keyword %)]])
+(defn build-ring-definition [{:keys [seed palette-id]}]
+  (rec-ring-progression (colorize (random-ring base-ring seed 0.5 0.5)
+                                  (palette-id palettes))))
 
-(defn error-msg [errors]
-  (str "The following errors occurred while parsing your command:\n\n"
-       (string/join \newline errors)))
+(defn get-filename [{:keys [directory seed width height palette-id]}]
+  (str directory "/ring-portal--s" seed "--" (name palette-id) "--" width "x" height))
 
-(defn -main [& args]
-  (let [opts (parse-opts args cli-options)
-        errors (get-in opts [:errors])]
-    (if errors
-      (error-msg errors)
-      (bvm/vera-multi (do-config opts)))))
+(defn build-sketch-config [{:keys [seed width height palette-id] :as options}]
+  {:filename (get-filename options)
+   :background-color (color/lch->rgb-bytes (:bg (palette-id palettes)) :srgb)
+   :canvas {:canvas-width width :canvas-height height}
+   :layers (build-ring-definition {:seed seed :palette-id palette-id})})
 
+(comment
+  ;; TESTS
+  (def test-seeds (take 250 (range 21000 22000)))
+  (doseq [seed test-seeds] ;
+    (bvm/vera-multi (build-sketch-config {:directory "ring-portal/low-res-tests"
+                                          :seed seed
+                                          :width 1200
+                                          :height 1200
+                                          :palette-id :chromo})))
+
+  ;; RENDER
+  (def seeds-selection [21273 21003 21011 21014 21016 21020 21021 21032 21036 21041 21046 21047 21055 21063 21067 21068 21072 21073 21077 21081 21089 21092 21100 21103 21108 21118 21130 21140 21158 21175 21179 21192 21225 21227 21231 21255 21267 21268])
+  (doseq [seed seeds-selection] ;
+    (let [options {:directory "ring-portal/hi-res"
+                                          :seed seed
+                                          :width 2400
+                                          :height 2400
+                   :palette-id :chromo}
+          file-name (get-filename options)]
+      (when (not (.exists (io/file file-name)))
+        (bvm/vera-multi (build-sketch-config options))))))
