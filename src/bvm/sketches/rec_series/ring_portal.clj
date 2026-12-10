@@ -90,20 +90,34 @@
          :stroke-color-final-end     (:c2 palette)))
 
 (defn random-ring
-  ([base seed] (random-ring base seed 0.9 0.9))
-  ([base seed w-scale h-scale]
+  ([base seed] (random-ring base seed 0.9))
+  ([base seed max-size]
    (let [rng (SplittableRandom. seed)
-         get-scaled-dimension (fn [] (* w-scale (.nextDouble rng)))
+         ;; get-scaled-dimension (fn [] (* max-size (.nextDouble rng)))
+         ;; Per-axis dimensions, between 0 and 1
+         wi (.nextDouble rng)
+         hi (.nextDouble rng)
+         wf (.nextDouble rng)
+         hf (.nextDouble rng)
+         ;; Scale them so that the larges is always 1
+         ;; then multiply by scale to limit the max size
+         ;; within the artwork
+         scale-factor (/ 1 (max wi hi wf hf))
+         wis (* max-size scale-factor wi)
+         his (* max-size scale-factor hi)
+         wfs (* max-size scale-factor wf)
+         hfs (* max-size scale-factor hf)
+
+         ;; Object sizes
          min-size 0.01
          size-variation 0.25
          get-random-object-size (fn [] (+ min-size
                                           (* size-variation (.nextDouble rng))))]
-
      (assoc base
-            :ellipse-width-initial (get-scaled-dimension)
-            :ellipse-height-initial (get-scaled-dimension)
-            :ellipse-width-final (get-scaled-dimension)
-            :ellipse-height-final (get-scaled-dimension)
+            :ellipse-width-initial wis
+            :ellipse-height-initial his
+            :ellipse-width-final wfs
+            :ellipse-height-final hfs
 
             :obj-width-initial (get-random-object-size)
             :obj-height-initial (get-random-object-size)
@@ -116,7 +130,7 @@
             :seed-step-drawing 23))))
 
 (defn build-ring-definition [{:keys [seed palette-id]}]
-  (rec-ring-progression (colorize (random-ring base-ring seed 0.5 0.5)
+  (rec-ring-progression (colorize (random-ring base-ring seed 0.5)
                                   (palette-id palettes))))
 
 (defn get-filename [{:keys [directory seed width height palette-id]}]
@@ -139,12 +153,15 @@
                                           :palette-id :chromo})))
 
   ;; RENDER
-  (def seeds-selection [21273 21003 21011 21014 21016 21020 21021 21032 21036 21041 21046 21047 21055 21063 21067 21068 21072 21073 21077 21081 21089 21092 21100 21103 21108 21118 21130 21140 21158 21175 21179 21192 21225 21227 21231 21255 21267 21268])
+  (def print-tests [21273 21003 21011 21014 21016 21020 21021 21032 21036 21041 21046 21047 21055 21063 21067 21068 21072 21073 21077 21081 21089 21092 21100 21103 21108 21118 21130 21140 21158 21175 21179 21192 21225 21227 21231 21255 21267 21268])
+  (def sig-requests [35])
+
+  (def seeds-selection sig-requests)
   (doseq [seed seeds-selection] ;
     (let [options {:directory "ring-portal/hi-res"
-                                          :seed seed
-                                          :width 2400
-                                          :height 2400
+                   :seed seed
+                   :width 2400
+                   :height 2400
                    :palette-id :chromo}
           file-name (get-filename options)]
       (when (not (.exists (io/file file-name)))
